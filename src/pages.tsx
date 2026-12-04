@@ -4,7 +4,7 @@ import axios from 'axios'
 import { useEffect, useState, type FormEvent, type HTMLInputTypeAttribute, type ReactNode } from 'react'
 import { Catalog, type Nft } from './catalog'
 import { clearSession, readSession, saveSession, type AuthResult, type SocialProvider, type VerificationMessage } from './session'
-import { realSocialAuth, signOutSocialUser, startSocialSignIn, takeSocialError } from './social-auth'
+import { authenticateWithPassword, realPasswordAuth, realSocialAuth, signOutSocialUser, startSocialSignIn, takeSocialError } from './social-auth'
 
 export function StoreLayout() {
   const navigate = useNavigate()
@@ -291,6 +291,7 @@ export function AuthPage({ registration = false, next, registered }: {
 }) {
   const navigate = useNavigate()
   const [validation, setValidation] = useState('')
+  const [status, setStatus] = useState('')
   useEffect(() => {
     const message = takeSocialError()
     if (message) setValidation(message)
@@ -304,19 +305,26 @@ export function AuthPage({ registration = false, next, registered }: {
         }
         return (await axios.post<AuthResult>(`/api/auth/social/${values}`)).data
       }
+      if (realPasswordAuth) return authenticateWithPassword(values, registration, next)
       const action = registration ? 'register' : 'login'
       return (await axios.post<AuthResult>(`/api/auth/${action}`, values)).data
     },
     onSuccess: async (result) => {
       if (!result) return
+      if ('pendingEmail' in result) {
+        setStatus('Confira seu e-mail para confirmar a conta. Se abrir o link em outro navegador, volte ao login depois da confirmação.')
+        return
+      }
       if ('confirmationId' in result) {
         await navigate({
           to: '/confirmar-email/$id', params: { id: result.confirmationId }, search: { next }, replace: true,
         })
         return
       }
-      await signOutSocialUser()
-      saveSession(result.user)
+      if ('user' in result) {
+        await signOutSocialUser()
+        saveSession(result.user)
+      }
       if (next) await navigate({ href: next, replace: true })
       else await navigate({ to: '/', search: { search: '' }, replace: true })
     },
@@ -332,14 +340,20 @@ export function AuthPage({ registration = false, next, registered }: {
     if (auth.isPending) return
     auth.reset()
     setValidation('')
+    setStatus('')
     const values = new FormData(event.currentTarget)
+    const username = String(values.get('username') ?? '').trim()
     const password = String(values.get('password') ?? '')
+    if (registration && username.length < 2) {
+      setValidation('Informe um nome de usuário com pelo menos 2 caracteres.')
+      return
+    }
     if (registration && password !== values.get('confirmation')) {
       setValidation('As senhas precisam ser iguais.')
       return
     }
     auth.mutate({
-      username: registration ? String(values.get('username') ?? '').trim() : undefined,
+      username: registration ? username : undefined,
       email: String(values.get('email') ?? '').trim(),
       password,
     })
@@ -358,6 +372,7 @@ export function AuthPage({ registration = false, next, registered }: {
         </nav>
         <h1>{title}</h1>
         {registered && <p role="status">E-mail confirmado. Entre com seu e-mail e senha.</p>}
+        {status && <p role="status">{status}</p>}
         <form onSubmit={submit}>
           {registration && <label className="field">Nome de usuário
             <input name="username" autoComplete="nickname" required minLength={2} />
@@ -374,7 +389,7 @@ export function AuthPage({ registration = false, next, registered }: {
           {error && <p role="alert">{error}</p>}
           <button className="button" type="submit" disabled={auth.isPending}>{auth.isPending ? 'Aguarde…' : title}</button>
         </form>
-        <div className="social-auth" aria-label="Acesso com Google e Facebook">
+        {(!realPasswordAuth || realSocialAuth) && <div className="social-auth" aria-label="Acesso com Google e Facebook">
           <p>Ou continue com</p>
           {([
             { provider: 'google', label: 'Google', icon: 'G' },
@@ -388,7 +403,7 @@ export function AuthPage({ registration = false, next, registered }: {
               : <span aria-hidden="true">{icon}</span>}Continuar com {label}</button>
           ))}
           {!realSocialAuth && <small>Os provedores usam contas simuladas neste desafio.</small>}
-        </div>
+        </div>}
         <p className="auth-switch">{registration ? 'Já tem uma conta? ' : 'Novo na Kurio? '}<Link to={registration ? '/login' : '/cadastro'} search={{ next }}>{registration ? 'Entre' : 'Crie uma conta'}</Link></p>
       </section>
     </main>

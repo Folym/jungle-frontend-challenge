@@ -25,8 +25,9 @@ Abra o endereço mostrado no terminal, normalmente `http://localhost:5173`. Para
 | --- | --- | --- |
 | `VITE_ENABLE_MOCKS` | `true` | Ativa os handlers MSW. Use `false` apenas quando houver uma API compatível. |
 | `VITE_SOCIAL_AUTH` | `mock` | Use `supabase` para ativar OAuth com provedores configurados. |
-| `VITE_SUPABASE_URL` | Vazio | URL pública do projeto Supabase no modo OAuth. |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Vazio | Chave pública do projeto Supabase no modo OAuth. |
+| `VITE_PASSWORD_AUTH` | `mock` | Use `supabase` para ativar cadastro e login reais por e-mail e senha. |
+| `VITE_SUPABASE_URL` | Vazio | URL pública do projeto Supabase. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Vazio | Chave pública do projeto Supabase. |
 
 ## Tutorial de uso
 
@@ -46,13 +47,21 @@ Por padrão, os botões Google e Facebook usam contas distintas dos provedores s
 - Envie um código errado ou deixe passar dez minutos antes de confirmar. Use **Reenviar código** para gerar outro.
 - Para reiniciar a demonstração, abra uma janela privada nova ou limpe os dados do site no navegador. A limpeza remove as contas, sessões e carrinhos daquela origem.
 
+### Cadastro e login por e-mail com Supabase
+
+1. No Supabase, habilite o provedor de e-mail e a confirmação de e-mail. Configure a URL do site e permita a URL exata de retorno, por exemplo `http://127.0.0.1:5173/auth/callback`.
+2. Copie `.env.example` para `.env.local`, preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`, defina `VITE_PASSWORD_AUTH=supabase` e reinicie o Vite. Mantenha os mocks ativos para o catálogo.
+3. Cadastre a conta e abra o link de confirmação no mesmo perfil do navegador para concluir o fluxo PKCE. Se confirmar em outro navegador, entre com e-mail e senha após a confirmação. Para enviar e-mails a usuários externos ao projeto, configure SMTP no Supabase.
+
+As contas de demonstração ficam no navegador. Crie uma conta no Supabase para usar o modo real. Configure OAuth também se quiser exibir os botões sociais nesse modo.
+
 ### Google e Facebook com OAuth
 
 1. No Supabase, ative Google e Facebook em **Authentication → Sign In / Providers**. Configure o ID e o segredo de cada provedor no painel e registre em ambos os provedores a URL de retorno exibida pelo Supabase. No Facebook, habilite a permissão de e-mail.
 2. Adicione a URL exata de retorno do aplicativo à lista **Redirect URLs** do Supabase, por exemplo `http://127.0.0.1:5173/auth/callback`. No deploy, adicione também a URL HTTPS com o mesmo caminho e configure o host para servir a SPA nessa rota.
 3. Copie `.env.example` para `.env.local`, configure `VITE_SOCIAL_AUTH=supabase`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`, e reinicie o Vite. Use a chave pública do projeto. Os segredos de Google e Facebook ficam no painel do Supabase.
 
-O retorno usa OAuth com PKCE. O cadastro por senha continua usando a API simulada. Mantenha `VITE_SOCIAL_AUTH=mock` para rodar os cenários locais e os testes sem credenciais externas.
+O retorno usa OAuth com PKCE. Mantenha `VITE_SOCIAL_AUTH=mock` e `VITE_PASSWORD_AUTH=mock` para rodar os cenários locais e os testes sem credenciais externas.
 
 ## Comandos de verificação
 

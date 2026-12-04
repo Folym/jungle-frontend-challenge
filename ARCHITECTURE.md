@@ -21,7 +21,7 @@ O TanStack Query usa chaves distintas para busca por termo, detalhe por ID e con
 
 ## Sessão, carrinho e valores
 
-As contas simuladas são persistidas no navegador. O MSW deriva o hash da senha com PBKDF2 e salt individual. O código de confirmação tem validade de dez minutos e permite até cinco tentativas antes de exigir reenvio. O acesso por senha cria uma sessão local após a confirmação. No modo OAuth, o Supabase mantém a sessão do provedor e o aplicativo usa a identidade retornada após o fluxo PKCE.
+As contas simuladas são persistidas no navegador. O MSW deriva o hash da senha com PBKDF2 e salt individual. O código de confirmação tem validade de dez minutos e permite até cinco tentativas antes de exigir reenvio. O acesso simulado cria uma sessão local após a confirmação. O Supabase mantém as sessões de e-mail e senha e de OAuth quando esses modos estão habilitados. A confirmação por link e o retorno de OAuth usam PKCE em `/auth/callback`.
 
 O carrinho usa uma chave de armazenamento por conta. A quantidade é inteira, e o subtotal usa precisão de 18 casas decimais com `BigInt`. O pagamento exibe o nome da sessão como campo somente para leitura. A versão atual mantém o carrinho no cliente. Cotação, estoque e confirmação exigem contratos e estado de pedido na API simulada.
 

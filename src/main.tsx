@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { Catalog } from './catalog'
 import { AuthPage, CartPage, ConfirmationPage, DetailPage, EmailVerificationPage, PaymentPage, ProfilePage, StoreLayout, WalletsPage } from './pages'
 import { authSearch, readSession } from './session'
-import { initializeSocialAuth } from './social-auth'
+import { initializeSocialAuth, realPasswordAuth } from './social-auth'
 import './styles.css'
 
 const rootRoute = createRootRoute({
@@ -67,6 +67,9 @@ const emailVerificationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/confirmar-email/$id',
   validateSearch: authSearch,
+  beforeLoad: ({ search }) => {
+    if (realPasswordAuth) throw redirect({ to: '/login', search: { next: search.next } })
+  },
   component: function EmailVerificationRoute() {
     const { id } = emailVerificationRoute.useParams()
     const { next } = emailVerificationRoute.useSearch()

@@ -14,6 +14,7 @@ export interface VerificationMessage {
 }
 
 const sessionKey = 'kurio-test-session'
+const managedPasswordAuth = import.meta.env.VITE_PASSWORD_AUTH === 'supabase'
 let oauthUser: LocalUser | null = null
 
 export function setOAuthUser(user: LocalUser | null) {
@@ -26,6 +27,7 @@ export function readOAuthUser() {
 
 export function readSession(): LocalUser | null {
   if (oauthUser) return oauthUser
+  if (managedPasswordAuth) return null
   try {
     const user = JSON.parse(localStorage.getItem(sessionKey) ?? 'null')
     return user && typeof user.id === 'string' && typeof user.username === 'string' &&

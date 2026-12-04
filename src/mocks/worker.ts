@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { setupWorker } from 'msw/browser'
 import type { Nft } from '../catalog'
+import { realPasswordAuth } from '../social-auth'
 import { authHandlers } from './auth'
 
 const catalog: Nft[] = [
@@ -15,7 +16,7 @@ const catalog: Nft[] = [
 ]
 
 export const worker = setupWorker(
-  ...authHandlers,
+  ...(realPasswordAuth ? [] : authHandlers),
   http.get('/api/nfts', async ({ request }) => {
     const search = new URL(request.url).searchParams.get('search')?.trim().toLowerCase() ?? ''
     await delay(200)
