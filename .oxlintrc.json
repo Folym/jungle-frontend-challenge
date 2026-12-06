@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "react"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": ["dist/", "public/mockServiceWorker.js", "Arquivos/", "playwright-report/", "test-results/", "lighthouse-reports/"]
+}

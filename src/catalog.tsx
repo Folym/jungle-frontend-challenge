@@ -2,33 +2,33 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import axios from 'axios'
 import { useId } from 'react'
+import { Button } from './components/ui/button'
+import { Input } from './components/ui/input'
+import { Skeleton } from './components/ui/skeleton'
+import type { CatalogResult, CatalogSearch } from './market'
 
-export interface Nft {
-  id: string
-  name: string
-  collection: string
-  price: string
-  image: string
-}
-
-export function Catalog({ search, onSearch }: { search: string; onSearch: (value: string) => void }) {
+export function Catalog({ filters, onChange, decorative = false }: {
+  filters: CatalogSearch; onChange: (changes: CatalogSearch) => void; decorative?: boolean
+}) {
   const searchId = useId()
   const catalog = useQuery({
-    queryKey: ['catalog', search],
+    queryKey: ['catalog', filters],
+    retry: false,
     queryFn: async ({ signal }) => {
-      const { data } = await axios.get<Nft[]>('/api/nfts', { params: { search }, signal })
+      const { data } = await axios.get<CatalogResult>('/api/nfts', { params: filters, signal, timeout: 2400 })
       return data
     },
   })
+  const result = catalog.data
   const art = '/nfts/emerald.jpg'
   const renderSearch = (variant: 'mobile' | 'desktop') => (
     <div className={`catalog-search-${variant}`}>
       <label htmlFor={`${searchId}-${variant}`} className={variant === 'mobile' ? 'sr-only' : undefined}>Buscar NFTs</label>
-      <input
+      <Input
         id={`${searchId}-${variant}`}
         className="market-search"
-        value={search}
-        onChange={(event) => onSearch(event.target.value)}
+        value={filters.search ?? ''}
+        onChange={(event) => onChange({ search: event.target.value || undefined })}
         type="search"
         placeholder="Explorar coleções"
       />
@@ -36,7 +36,7 @@ export function Catalog({ search, onSearch }: { search: string; onSearch: (value
   )
 
   return (
-    <main className="market-home">
+    <main className="market-home" id={decorative ? undefined : 'main-content'} tabIndex={decorative ? undefined : -1}>
       {renderSearch('mobile')}
       <section className="market-hero page-grid">
         <div>
@@ -48,12 +48,18 @@ export function Catalog({ search, onSearch }: { search: string; onSearch: (value
         <img className="artwork" src={art} alt="Emerald Ape com óculos redondos e jaqueta verde" />
       </section>
       <div className="market-grid">
-        <aside className="market-sidebar">
-          <div className="panel">
-            <h2>Coleções</h2>
-            {['Arte digital', 'Fotografia', 'Música', 'Arte 3D', 'Colecionáveis', 'Generativa', 'Jogos', 'Assinaturas', 'Utilidade'].map((collection) => (
-              <button className="collection-filter" key={collection} onClick={() => onSearch(search === collection ? '' : collection)} aria-pressed={search === collection}>{collection}</button>
-            ))}
+        <aside className="market-sidebar" aria-label="Filtros do catálogo">
+          <div className="panel catalog-filters">
+            <label className="field">Coleção
+              <select value={filters.collection ?? ''} onChange={(event) => onChange({ collection: event.target.value || undefined })}>
+                <option value="">Todas</option>
+                {['Arte digital', 'Música', 'Arte 3D', 'Colecionáveis'].map((collection) => <option key={collection}>{collection}</option>)}
+              </select>
+            </label>
+            <label className="catalog-availability">
+              <input type="checkbox" checked={filters.available ?? false} onChange={(event) => onChange({ available: event.target.checked || undefined })} />
+              Somente disponíveis
+            </label>
           </div>
           <div className="panel featured-nft">
             <h2>NFT em destaque</h2>
@@ -64,37 +70,63 @@ export function Catalog({ search, onSearch }: { search: string; onSearch: (value
           </div>
         </aside>
         <section aria-labelledby="catalog-title">
-        <h2 id="catalog-title" className="catalog-title">Todos os NFTs</h2>
-        {renderSearch('desktop')}
-        {catalog.isPending && (
-          <div role="status" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <span className="sr-only">Carregando NFTs</span>
-            {[1, 2, 3].map((item) => (
-              <div key={item} aria-hidden="true" className="h-32 rounded-lg bg-stone-800 motion-safe:animate-pulse" />
-            ))}
+          <h2 id="catalog-title" className="catalog-title">Todos os NFTs</h2>
+          {renderSearch('desktop')}
+          <div className="catalog-controls">
+            <label className="field">Ordenar por
+              <select value={filters.sort ?? ''} onChange={(event) => {
+                const value = event.target.value
+                onChange({ sort: value === 'price-asc' || value === 'price-desc' ? value : undefined })
+              }}>
+                <option value="">Destaques</option>
+                <option value="price-asc">Menor preço</option>
+                <option value="price-desc">Maior preço</option>
+              </select>
+            </label>
           </div>
-        )}
-        {catalog.isError && (
-          <div role="alert" className="mt-6">
-            <p>Não foi possível carregar o catálogo.</p>
-            <button className="mt-2 underline" onClick={() => void catalog.refetch()}>Tentar novamente</button>
-          </div>
-        )}
-        {catalog.data?.length === 0 && <p role="status" className="mt-6">Nenhum NFT encontrado.</p>}
-        {catalog.data && catalog.data.length > 0 && (
-          <ul className="nft-grid">
-            {catalog.data.map((nft) => (
-              <li key={nft.id}>
-                <Link className="catalog-card" to="/nft/$id" params={{ id: nft.id }}>
-                  <div className="artwork-mat"><img className="artwork" src={nft.image} alt="" loading="lazy" /></div>
-                  <h3>{nft.name}</h3>
-                  <p className="price">{nft.price} ETH</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          {catalog.isFetching && !catalog.isPending && <p role="status">Atualizando catálogo…</p>}
+          {catalog.isPending && (
+            <div role="status">
+              <span className="sr-only">Carregando NFTs</span>
+              <div className="nft-grid">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <div key={index} className="catalog-card">
+                    <div className="artwork-mat"><Skeleton className="artwork" /></div>
+                    <Skeleton className="h-4 w-4/5" />
+                    <Skeleton className="h-4 w-1/3" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {catalog.isError && (
+            <div role="alert" className="mt-6">
+              <p>Não foi possível carregar o catálogo.</p>
+              <Button variant="ghost" className="mt-2 underline" onClick={() => void catalog.refetch()}>Tentar novamente</Button>
+            </div>
+          )}
+          {catalog.data?.items.length === 0 && <p role="status" className="mt-6">Nenhum NFT encontrado.</p>}
+          {catalog.data && catalog.data.items.length > 0 && (
+            <ul className="nft-grid">
+              {catalog.data.items.map((nft) => (
+                <li key={nft.id}>
+                  <Link className="catalog-card" to="/nft/$id" params={{ id: nft.id }}>
+                    <div className="artwork-mat"><img className="artwork" src={nft.image} alt="" loading="lazy" /></div>
+                    <h3>{nft.name}</h3>
+                    <p className="price">{nft.price} ETH</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {result && result.pages > 1 && (
+            <nav className="catalog-pagination" aria-label="Paginação do catálogo">
+              <button type="button" disabled={result.page === 1} onClick={() => onChange({ page: result.page - 1 })}>Anterior</button>
+              <span>Página {result.page} de {result.pages}</span>
+              <button type="button" disabled={result.page === result.pages} onClick={() => onChange({ page: result.page + 1 })}>Próxima</button>
+            </nav>
+          )}
+        </section>
       </div>
       <div className="market-promos">
         <Link className="promo" to="/nft/$id" params={{ id: 'jade' }}>

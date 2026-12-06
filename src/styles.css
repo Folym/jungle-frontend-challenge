@@ -264,5 +264,183 @@
   }
   .mobile-nav a { display: grid; text-align: center; gap: .1rem; font-size: .67rem; }
   .mobile-nav span { font-size: 1.2rem; line-height: 1; }
-  .payment-grid aside { grid-row: 1; }
+}
+
+.catalog-controls, .catalog-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  margin-block: .75rem 1.5rem;
+}
+.catalog-controls .field, .catalog-controls .catalog-availability { margin: 0; }
+.catalog-availability input { margin-right: .4rem; accent-color: var(--gold); }
+.catalog-pagination button { color: var(--gold); text-decoration: underline; }
+.catalog-pagination button:disabled { opacity: .5; text-decoration: none; }
+
+.favorite-control { margin-top: 1rem; }
+.profile-avatar { width: 5rem; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+.account-section { margin-block: 2rem; }
+.account-feedback { margin-bottom: .65rem; }
+
+.quote-summary { margin-block: 1rem; }
+.quote-summary > div, .checkout-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.quote-summary > div { justify-content: space-between; margin-block: .45rem; }
+.quote-total { padding-top: .65rem; border-top: 1px solid var(--line); font-weight: bold; }
+.checkout-actions { align-items: center; margin-block: .75rem; }
+.wallet-address, .receipt-panel code { overflow-wrap: anywhere; }
+
+.skip-link {
+  position: fixed;
+  z-index: 60;
+  inset: .75rem auto auto 1rem;
+  padding: .75rem 1rem;
+  transform: translateY(calc(-100% - 1rem));
+  background: var(--gold);
+  color: var(--canvas);
+  border-radius: .3rem;
+  font-weight: bold;
+}
+.skip-link:focus { transform: none; }
+.ui-button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; }
+.ui-button:disabled { cursor: not-allowed; opacity: .55; }
+.ui-input[aria-invalid="true"], .field input[aria-invalid="true"] { border-color: #ffac98; }
+.field-error { color: #ffac98; }
+.store-nav, .form-grid, .page-grid > *, .checkout-grid > *, .account-grid > * { min-width: 0; }
+.panel, .nav-actions { overflow-wrap: anywhere; }
+.nav-actions { flex-wrap: wrap; }
+.ui-input { min-width: 0; }
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #3a281e;
+  border-radius: .35rem;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, #cf976230, transparent);
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer { to { transform: translateX(100%); } }
+.cart-loading { display: grid; gap: 1.25rem; }
+.cart-loading-row { display: flex; align-items: center; gap: .75rem; }
+
+.dialog-overlay { position: fixed; inset: 0; background: #0d0806ba; z-index: 40; }
+.dialog-content {
+  position: fixed;
+  z-index: 41;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  border-color: #795538;
+  box-shadow: 0 1rem 4rem #0d080699;
+}
+.dialog-content h2 { padding-right: 2.5rem; }
+.dialog-content p { margin-bottom: .6rem; }
+.dialog-content [data-slot="dialog-close"], .dialog-close {
+  position: absolute;
+  inset: .4rem .65rem auto auto;
+  min-width: 2.75rem;
+  font-size: 1.4rem;
+}
+@media (max-width: 767px) {
+  .dialog-content { inset: auto .75rem .75rem; transform: none; width: auto; max-height: calc(100dvh - 1.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
+}
+
+/* Layout conferido com os quadros exportados do Figma. */
+.mobile-flow-heading { display: none; }
+.cart-flow-heading, .payment-flow-heading { margin-bottom: 1.25rem; }
+.cart-flow-heading h1, .payment-flow-heading h1 { margin: 0; }
+.cart-items { min-width: 0; }
+.cart-items .cart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  padding: .55rem .75rem;
+  background: var(--surface);
+  border: 0;
+  border-radius: .4rem;
+}
+.cart-items .cart-row + .cart-row { margin-top: .55rem; }
+.cart-items .cart-item { min-width: 0; margin-block: 0; }
+.cart-items .cart-item img { flex-shrink: 0; }
+.cart-items .cart-item .cart-edition { font-size: .75rem; color: var(--muted); }
+.cart-items .cart-item p:last-child { font-weight: 700; }
+.cart-items .field { margin: 0; font-size: .75rem; }
+.cart-items .field select { min-width: 3.5rem; padding: .35rem .45rem; }
+.cart-items button { min-height: 44px; font-size: .78rem; }
+.cart-checkout-button { width: 100%; }
+.payment-profile h2, .payment-summary h2 { font-size: 1rem; font-weight: 700; }
+.payment-summary h2 { margin-block: .65rem; }
+.payment-summary .cart-item { background: var(--surface); border-radius: .4rem; padding: .55rem; }
+.selected-wallet { display: grid; gap: .2rem; padding: .65rem .8rem; background: var(--surface); border-radius: .4rem; }
+.payment-summary .checkout-actions .button { width: 100%; }
+.nft-detail-grid h1 { font-size: clamp(1.4rem, 3vw, 2.2rem); }
+.nft-detail-grid .price { font-weight: 700; }
+@media (min-width: 768px) {
+  .cart-flow-heading, .payment-flow-heading { display: block; }
+  .cart-flow-heading > a, .payment-flow-heading > a { display: none; }
+  .cart-summary-panel { border: 0; padding-top: 0; background: transparent; }
+}
+@media (max-width: 767px) {
+  .desktop-flow-breadcrumb { display: none; }
+  .mobile-flow-heading { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
+  .mobile-flow-heading > a {
+    display: grid; place-items: center; width: 40px; height: 40px;
+    background: var(--surface); color: var(--gold); border-radius: 50%; font-size: 1.4rem;
+  }
+  .mobile-flow-heading h1 { text-align: center; font-size: clamp(.95rem, 4vw, 1.2rem); }
+  .detail-mobile-heading { margin-bottom: .35rem; }
+  .nft-detail-grid { background: var(--surface); border-radius: 1rem; padding: .65rem; gap: .85rem; }
+  .nft-detail-grid .artwork-mat { padding: 0; }
+  .nft-detail-grid .artwork { border-radius: .75rem .75rem 0 0; }
+  .nft-detail-grid h1 { margin-bottom: .45rem; }
+  .cart-items .cart-row { column-gap: .45rem; padding: .35rem .45rem; }
+  .cart-items .cart-item { gap: .45rem; }
+  .cart-items .cart-item img { width: clamp(2.25rem, 15vw, 3.5rem); }
+  .cart-summary-panel { border-radius: 1rem; }
+  .cart-checkout-button, .payment-summary .checkout-actions .button, .nft-detail-grid .button { border-radius: 999px; }
+  .auth-page { padding-top: clamp(2rem, 10dvh, 5rem); }
+  .auth-wordmark { margin-bottom: clamp(2rem, 6dvh, 3.5rem); }
+}
+@media (max-width: 350px) {
+  .cart-items .cart-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cart-items .cart-row > button { grid-column: 2; }
+}
+
+.market-sidebar { display: grid; gap: 1rem; align-content: start; }
+.market-sidebar .panel + .panel { margin: 0; }
+.catalog-filters .field { margin: 0 0 .75rem; }
+.catalog-filters .catalog-availability { display: flex; align-items: center; }
+.gallery-image { overflow: hidden; border-radius: .6rem; }
+.gallery-crop { transform: scale(1.45); transform-origin: 50% 36%; }
+.gallery-views { display: grid; gap: .55rem; align-content: start; }
+.gallery-views button { aspect-ratio: 1; overflow: hidden; border: 2px solid transparent; border-radius: .35rem; background: var(--surface); }
+.gallery-views img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-views button[aria-pressed='true'] { border-color: var(--gold); }
+.detail-gallery { display: grid; grid-template-columns: clamp(3rem, 5vw, 5.25rem) minmax(0, 1fr); gap: .65rem; align-items: start; }
+.wallet-options { display: grid; gap: .55rem; min-width: 0; margin-block: 1rem; }
+.wallet-options legend { margin-bottom: .5rem; font-weight: 700; }
+.wallet-option-card { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: .65rem .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; }
+.wallet-option-card:has(input:checked) { border-color: var(--gold); }
+.wallet-option-card:has(input:disabled) { opacity: .65; }
+.wallet-option-card input { accent-color: var(--gold); }
+.wallet-option-card span { display: block; min-width: 0; }
+.wallet-option-card .wallet-address, .wallet-option-card .muted { font-size: .76rem; }
+@media (max-width: 767px) {
+  .market-sidebar .featured-nft { display: none; }
+  .catalog-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; align-items: end; }
+  .catalog-filters .field, .catalog-filters .catalog-availability { margin: 0; }
+  .catalog-filters .catalog-availability { min-height: 44px; }
+  .detail-gallery { grid-template-columns: 1fr; }
+  .gallery-views { grid-row: 2; grid-template-columns: repeat(2, 44px); }
 }

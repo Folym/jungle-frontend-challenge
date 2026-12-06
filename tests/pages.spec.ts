@@ -1,10 +1,15 @@
 import { expect, test } from '@playwright/test'
 
-test('pede login antes de adicionar ao carrinho e aceita uma conta cadastrada', async ({ page }) => {
+test('preserva o carrinho do visitante após cadastro e login', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: /Emerald Ape #042/ }).click()
   await expect(page.getByRole('heading', { name: 'Emerald Ape #042' })).toBeVisible()
+  await page.getByRole('spinbutton', { name: 'Quantidade' }).fill('2')
   await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
+  await page.getByRole('link', { name: 'Ver carrinho' }).click()
+  await page.reload()
+  await expect(page.getByText('2.38 ETH', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Ir para pagamento' }).click()
   await expect(page).toHaveURL(/\/login\?/)
   await page.getByRole('link', { name: 'Crie uma conta', exact: true }).click()
   await page.getByLabel('Nome de usuário').fill('Colecionador')
@@ -36,20 +41,35 @@ test('pede login antes de adicionar ao carrinho e aceita uma conta cadastrada', 
   await expect(page.getByRole('alert')).toHaveText('E-mail ou senha incorretos.')
   await page.getByLabel('Senha', { exact: true }).fill('kurio-local-123')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page).toHaveURL(/\/nft\/jade$/)
-  await page.getByRole('spinbutton', { name: 'Quantidade' }).fill('2')
-  await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
-  await page.getByRole('link', { name: 'Ver carrinho' }).click()
-  await page.reload()
-  await expect(page.getByText('2.38 ETH')).toBeVisible()
-  await page.getByRole('link', { name: 'Ir para pagamento' }).click()
   await expect(page.getByRole('heading', { name: 'Pagamento' })).toBeVisible()
+  await expect(page.getByText('2.38 ETH', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('2.38 ETH', { exact: true })).toBeVisible()
   const checkoutUsername = page.getByLabel('Nome de usuário')
   await expect(checkoutUsername).toHaveValue('Colecionador')
   await expect(checkoutUsername).not.toBeEditable()
+  await page.goto('/perfil')
+  await page.getByLabel('Senha atual').fill('senha-incorreta')
+  await page.getByLabel('Nova senha', { exact: true }).fill('kurio-nova-456')
+  await page.getByLabel('Confirmar nova senha').fill('kurio-nova-456')
+  await page.getByRole('button', { name: 'Alterar senha' }).click()
+  await expect(page.getByRole('alert')).toHaveText('A senha atual está incorreta.')
+  await page.getByLabel('Senha atual').fill('kurio-local-123')
+  await page.getByRole('button', { name: 'Alterar senha' }).click()
+  await expect(page.getByText('Senha alterada.')).toBeVisible()
+  const logout = page.waitForResponse((response) => response.url().endsWith('/api/auth/logout'))
   await page.getByRole('button', { name: 'Sair', exact: true }).click()
+  expect((await logout).status()).toBe(204)
+  await expect(page).toHaveURL(/\/\?search=$|\/$/)
   await page.goto('/pagamento')
   await expect(page).toHaveURL(/\/login\?/)
+  await page.getByLabel('E-mail').fill('colecionador@example.com')
+  await page.getByLabel('Senha', { exact: true }).fill('kurio-local-123')
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('E-mail ou senha incorretos.')
+  await page.getByLabel('Senha', { exact: true }).fill('kurio-nova-456')
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Pagamento' })).toBeVisible()
 })
 
 for (const provider of ['Google', 'Facebook']) {
@@ -62,17 +82,35 @@ for (const provider of ['Google', 'Facebook']) {
   })
 }
 
-test('abre diretamente as telas de conta e confirmação', async ({ page }) => {
-  const routes = [
-    ['/login', 'Entrar'],
-    ['/cadastro', 'Criar conta'],
-    ['/perfil', 'Perfil do colecionador'],
-    ['/carteiras', 'Carteiras'],
-    ['/confirmacao', 'Confirmação de pedido'],
-  ] as const
-
-  for (const [path, title] of routes) {
+test('protege as rotas de conta e confirmação e retoma a rota pedida', async ({ page }) => {
+  for (const path of ['/perfil', '/carteiras', '/confirmacao']) {
     await page.goto(path)
-    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Entrar', level: 1 })).toBeVisible()
+    expect(new URL(page.url()).searchParams.get('next')).toBe(path)
   }
+  await page.getByRole('button', { name: 'Continuar com Google' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmação de pedido' })).toBeVisible()
+  await expect(page.getByText('Nenhum pedido confirmado.')).toBeVisible()
+})
+test('valida estoque por edição e reverte uma atualização rejeitada', async ({ page }) => {
+  await page.goto('/nft/jade')
+  await page.getByRole('combobox', { name: 'Edição', exact: true }).selectOption('2')
+  await expect(page.getByText('Edição esgotada.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Adicionar ao carrinho' })).toBeDisabled()
+  await page.getByRole('combobox', { name: 'Edição', exact: true }).selectOption('1')
+  await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
+  await page.getByRole('link', { name: 'Ver carrinho' }).click()
+  const quantity = page.getByRole('combobox', { name: 'Quantidade', exact: true })
+  await quantity.selectOption('2')
+  await expect(page.getByText('2.38 ETH', { exact: true })).toBeVisible()
+  // Simula um seletor desatualizado com uma opção acima do estoque atual.
+  await quantity.evaluate((select: HTMLSelectElement) => select.add(new Option('11', '11')))
+  await quantity.selectOption('11')
+  await expect(page.getByRole('alert')).toContainText('excede o estoque')
+  await expect(quantity).toHaveValue('2')
+  await expect(page.getByText('2.38 ETH', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Remover' }).click()
+  await expect(page.getByText('Seu carrinho está vazio.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Seu carrinho está vazio.')).toBeVisible()
 })

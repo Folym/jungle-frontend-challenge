@@ -1,8 +1,8 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
-import { authSearch, clearSession, readOAuthUser, setOAuthUser, type SocialProvider } from './session'
+import { authSearch, clearSession, googleOnlyAuth, readOAuthUser, setOAuthUser, type SocialProvider } from './session'
 
-export const realSocialAuth = import.meta.env.VITE_SOCIAL_AUTH === 'supabase'
-export const realPasswordAuth = import.meta.env.VITE_PASSWORD_AUTH === 'supabase'
+export const realSocialAuth = googleOnlyAuth || import.meta.env.VITE_SOCIAL_AUTH === 'supabase'
+export const realPasswordAuth = !googleOnlyAuth && import.meta.env.VITE_PASSWORD_AUTH === 'supabase'
 const callbackPath = '/auth/callback'
 const returnKey = 'kurio-oauth-return'
 const errorKey = 'kurio-oauth-error'
@@ -13,17 +13,30 @@ function getClient() {
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) throw new Error('Configure a URL e a chave pública do Supabase para autenticar.')
   clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: false } }),
+    createClient(url, key, {
+      auth: {
+        flowType: 'pkce',
+        detectSessionInUrl: false,
+        ...(googleOnlyAuth ? { storageKey: 'kurio-google-auth' } : {}),
+      },
+    }),
   )
   return clientPromise
 }
 
+function canUseAccount(user?: User | null): user is User & { email: string } {
+  return Boolean(user?.email && user.email_confirmed_at &&
+    (!googleOnlyAuth || user.identities?.some((identity) => identity.provider === 'google')))
+}
+
 function syncUser(user?: User | null) {
-  if (!user?.email || !user.email_confirmed_at) {
+  if (!canUseAccount(user)) {
     setOAuthUser(null)
     return
   }
-  const fullName = user.user_metadata.username ?? user.user_metadata.full_name
+  const google = user.identities?.find((identity) => identity.provider === 'google')?.identity_data
+  const fullName = (googleOnlyAuth ? google?.full_name ?? google?.name : user.user_metadata.username)
+    ?? user.user_metadata.full_name
   setOAuthUser({
     id: `oauth:${user.id}`,
     username: typeof fullName === 'string' && fullName.trim() ? fullName : user.email.split('@')[0],
@@ -73,12 +86,14 @@ export async function authenticateWithPassword(
 }
 
 export async function startSocialSignIn(provider: SocialProvider, next?: string) {
+  if (googleOnlyAuth && provider !== 'google') throw new Error('Entre com sua conta Google.')
   const client = await getClient()
   const { data, error } = await client.auth.signInWithOAuth({
     provider,
     options: {
       redirectTo: new URL(callbackPath, window.location.origin).href,
       skipBrowserRedirect: true,
+      queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined,
     },
   })
   if (error || !data.url) throw new Error('Não foi possível abrir o login do provedor.')
@@ -97,11 +112,13 @@ export async function initializeSocialAuth() {
       if ((!realSocialAuth && !realPasswordAuth) || !code) throw new Error()
       const client = await getClient()
       const { data, error } = await client.auth.exchangeCodeForSession(code)
-      if (error || !data.session?.user.email_confirmed_at || !data.session.user.email) throw new Error()
+      if (error || !canUseAccount(data.session?.user)) throw new Error()
       clearSession()
       window.location.replace(next ?? '/')
     } catch {
-      sessionStorage.setItem(errorKey, 'Não foi possível concluir a autenticação. Se você já confirmou o e-mail, entre com sua senha.')
+      sessionStorage.setItem(errorKey, googleOnlyAuth
+        ? 'Não foi possível concluir o login com Google. Tente novamente.'
+        : 'Não foi possível concluir a autenticação. Se você já confirmou o e-mail, entre com sua senha.')
       window.location.replace(login.href)
     }
     return false

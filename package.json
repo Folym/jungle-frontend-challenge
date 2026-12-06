@@ -8,15 +8,29 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "lint": "oxlint",
+    "test:e2e": "playwright test",
+    "audit:lighthouse": "npm run build && node scripts/lighthouse.mjs"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@radix-ui/react-dialog": "^1.3.2",
+    "@radix-ui/react-slot": "^1.5.1",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
     "axios": "^1.22.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "socket.io-client": "^4.8.4",
+    "tailwind-merge": "^3.7.3"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "8.23.1"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
@@ -26,6 +40,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "lighthouse": "^13.7.0",
     "msw": "^3.0.8",
+    "oxlint": "^1.96.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
