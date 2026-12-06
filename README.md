@@ -2,13 +2,14 @@
 
 Kurio é um marketplace de NFTs em React e TypeScript para o desafio da Jungle Gaming. A versão atual cobre descoberta, carrinho e conta do colecionador, incluindo autenticação, perfil, carteiras e favoritos. O pagamento simulado gera pedidos e recibos. Alterações de preço, estoque e pedidos são recebidas por Socket.IO.
 
+- [Aplicação publicada na Vercel](https://jungle-frontend-challenge-mu.vercel.app)
 - [Enunciado oficial](https://github.com/junglegaming/frontend-challenge)
 - [Layout de referência no Figma](https://www.figma.com/design/Ff0SksUi7UFtPWUO8kyNtw/Frontend-Challenge?node-id=0-1&p=f)
 - [Arquitetura, contratos de API e limitações da versão](ARCHITECTURE.md)
 
-## Execução local
+## Como executar
 
-Com Node.js 24, npm e acesso ao repositório, abra um terminal e execute os comandos abaixo. Se você já estiver na pasta do projeto, comece por `npm ci`.
+Para rodar localmente, tenha Git, Node.js 24 e npm instalados. Se você já estiver na pasta do projeto, comece por `npm ci`.
 
 ```sh
 git clone https://github.com/Folym/jungle-frontend-challenge.git
@@ -17,7 +18,9 @@ npm ci
 npm run dev
 ```
 
-Abra o endereço mostrado no terminal, normalmente `http://localhost:5173`. Para usar a mesma conta ou recuperar o mesmo carrinho, volte ao mesmo endereço e porta no mesmo perfil do navegador.
+Abra `http://localhost:5173` ou o endereço mostrado no terminal. Os dados, a autenticação e os pagamentos simulados já vêm ativos por padrão, sem precisar criar um arquivo `.env` ou configurar serviços externos. Para testar a compra, adicione um NFT ao carrinho e siga o [tutorial de uso](#tutorial-de-uso).
+
+Para conferir o build de produção localmente, execute `npm run build` e depois `npm run preview`.
 
 ### Configuração
 
