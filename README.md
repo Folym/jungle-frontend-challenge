@@ -122,14 +122,14 @@ As PNG em `tests/visual.spec.ts-snapshots/` usam 1440 × 900 no desktop e 390 ×
 
 A auditoria usa Chrome instalado por padrão. Para usar Edge no PowerShell, defina `$env:PLAYWRIGHT_CHANNEL = 'msedge'` antes de rodar `npm run audit:lighthouse`. O script inicia um navegador limpo por rodada e executa três medições por página e perfil. O arquivo `lighthouse-reports/summary.json` registra versões, parâmetros, ambiente e medianas. LCP e TBT são registrados em milissegundos, e CLS é adimensional.
 
-Medianas locais com Lighthouse 13.7.0, Edge 158 em modo headless, Node.js 24.20.0 e Windows x64. O Lighthouse simulou a limitação de rede e CPU do perfil selecionado.
+Medianas locais do build do commit `f377c72` com Lighthouse 13.7.0, Edge 158 em modo headless, Node.js 24.20.0 e Windows x64. Os mocks, o login simulado e os cenários padrão estavam ativos. O Lighthouse simulou a limitação de rede e CPU do perfil selecionado.
 
 | Tela e perfil | Performance | Acessibilidade | Boas práticas | SEO | LCP (ms) | CLS | TBT (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Início mobile | 99 | 100 | 96 | 92 | 2.262 | 0,0029 | 26 |
-| Início desktop | 100 | 100 | 96 | 92 | 696 | 0,0004 | 0 |
-| Detalhe mobile | 97 | 100 | 96 | 92 | 2.663 | 0 | 38 |
-| Detalhe desktop | 100 | 100 | 96 | 92 | 618 | 0,0149 | 0 |
+| Início mobile | 99 | 100 | 96 | 92 | 2.251 | 0,0029 | 24 |
+| Início desktop | 100 | 100 | 96 | 92 | 694 | 0,0004 | 0 |
+| Detalhe mobile | 97 | 100 | 96 | 92 | 2.651 | 0 | 14 |
+| Detalhe desktop | 100 | 100 | 96 | 92 | 622 | 0,0149 | 0 |
 
 As quatro combinações atingiram as metas do desafio. A auditoria local registrou um 404 para `favicon.ico` e recebeu a página da SPA ao solicitar `robots.txt`.
 
